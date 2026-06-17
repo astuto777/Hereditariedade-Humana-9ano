@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hereditariedade Humana</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* ======================================================= */
+        /* CONFIGURAÇÕES DE FUNDO E GLOW                           */
+        /* ======================================================= */
+        body {
+            margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #0d111a;
+            background-image: radial-gradient(circle at center, #161a2e 0%, #0a0d14 100%), 
+                              url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M54 0h6v6h-6v-6zm-6 6h6v6h-6V6zm0-6h6v6h-6V0zM6 0h6v6H6V0zm6 6h6v6h-6V6zm0-6h6v6h-6V0zM0 6h6v6H0V6zm0-6h6v6H0V0zm30 24h6v6h-6v-6zm-6 6h6v6h-6v-6zm0-6h6v6h-6v-6zM6 54h6v6H6v-6zm6 6h6v6h-6v-6zm0-6h6v6h-6v-6zm42 0h6v6h-6v-6zm6 6h6v6h-6v-6zm0-6h6v6h-6v-6zM0 54h6v6H0v-6zm0-6h6v6H0v-6z' fill='rgba(255,255,255,0.015)' fill-opacity='1' fill-rule='evenodd'/%3E%3C/svg%3E");
+            color: #ffffff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; overflow-x: hidden;
+            position: relative;
+        }
+
+        .glow-bg { position: fixed; border-radius: 50%; filter: blur(140px); opacity: 0.08; pointer-events: none; z-index: 0; }
+        .blob-1 { top: -10%; left: -10%; width: 500px; height: 500px; background: #00f2fe; }
+        .blob-2 { bottom: -10%; right: -10%; width: 600px; height: 600px; background: #9b51e0; }
+        .blob-3 { top: 35%; left: 40%; width: 400px; height: 400px; background: #ff007f; }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) translateX(0); opacity: 0; }
+            10% { opacity: 0.3; }
+            90% { opacity: 0.3; }
+            100% { transform: translateY(-105vh) translateX(30px); opacity: 0; }
+        }
+
+        /* PROTEÇÃO DE CLIQUES: Garante que botões fiquem acima dos efeitos visuais */
+        button, .phase-node, .close-btn { position: relative; z-index: 50 !important; }
+
+        /* ======================================================= */
+        /* ELEMENTOS DE INTERFACE PRINCIPAL                        */
+        /* ======================================================= */
+        header { text-align: center; margin-top: 35px; margin-bottom: 15px; z-index: 10; position: relative; }
+        header h1 { font-size: 3.2rem; margin: 0; font-weight: 800; background: linear-gradient(45deg, #00f2fe, #4facfe, #9b51e0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-transform: uppercase; letter-spacing: 3px; }
+        header p { color: #f1c40f; font-size: 1.25rem; margin-top: 8px; font-weight: bold; text-transform: uppercase; letter-spacing: 1.5px; text-shadow: 0 0 10px rgba(241, 196, 15, 0.2); }
+        header span.sub { color: #a0aec0; font-size: 1.05rem; display: block; margin-top: 6px; }
+
+        .audio-controls { margin-top: 15px; }
+        .audio-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 6px 18px; border-radius: 20px; cursor: pointer; font-size: 0.9rem; transition: all 0.3s; backdrop-filter: blur(5px); }
+        .audio-btn:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.4); transform: scale(1.05); }
+
+        .map-container {
+            position: relative; width: 90%; max-width: 900px; height: 450px; margin: 30px auto; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(79, 172, 254, 0.05); background-color: rgba(17, 22, 37, 0.6);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: flex; justify-content: center; align-items: center; z-index: 5;
+        }
+
+        .map-path { position: absolute; width: 80%; height: 4px; background: linear-gradient(90deg, #00f2fe, #9b51e0, #ff007f, #f1c40f); box-shadow: 0 0 20px rgba(0, 242, 254, 0.4); z-index: 1; border-radius: 2px; }
+        
+        .phase-node { 
+            position: absolute; width: 75px; height: 75px; border-radius: 50%; display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; font-weight: bold; font-size: 1.4rem; cursor: pointer; 
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); border: 4px solid #111625; box-shadow: 0 10px 25px rgba(0,0,0,0.5); 
+        }
+        .phase-node:hover { transform: scale(1.25) translateY(-5px); box-shadow: 0 15px 30px currentColor; }
+        .phase-label { position: absolute; bottom: -38px; white-space: nowrap; font-size: 0.9rem; background: rgba(13, 17, 26, 0.9); padding: 5px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; pointer-events: none; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+
+        .p1 { left: 10%; background: #00f2fe; color: #0d111a; box-shadow: 0 0 15px rgba(0, 242, 254, 0.4); }
+        .p2 { left: 33%; background: #9b51e0; color: #ffffff; box-shadow: 0 0 15px rgba(155, 81, 224, 0.4); }
+        .p3 { left: 56%; background: #ff007f; color: #ffffff; box-shadow: 0 0 15px rgba(255, 0, 127, 0.4); }
+        .p4 { left: 80%; background: #f1c40f; color: #0d111a; box-shadow: 0 0 15px rgba(241, 196, 15, 0.4); }
+
+        /* ======================================================= */
+        /* CARDS E CRIAÇÃO DE MODAIS (DESIGN FLUTUANTE)            */
+        /* ======================================================= */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(9, 11, 20, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 100; justify-content: center; align-items: center; }
+        
+        .modal-content, .mission-box, .trait-column, .report-content { 
+            background: linear-gradient(135deg, rgba(30, 36, 64, 0.7) 0%, rgba(20, 24, 43, 0.8) 100%) !important;
+            border: 1px solid rgba(255, 255, 255, 0.12) !important;
+            border-radius: 18px !important;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5), inset 0 0 20px rgba(255,255,255,0.03) !important;
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        }
+        
+        .modal-content { width: 90%; max-width: 800px; padding: 45px; position: relative; animation: modalSpawn 0.4s cubic-bezier(0.165, 0.84, 0.44, 1); }
+        @keyframes modalSpawn { from { transform: scale(0.9) translateY(20px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+        .close-btn { position: absolute; top: 15px; right: 22px; font-size: 2.3rem; cursor: pointer; color: #a0aec0; transition: color 0.2s; }
+        .close-btn:hover { color: #fff; }
+        
+        .modal-header h2 { font-size: 2.4rem; margin-top: 0; margin-bottom: 25px; text-align: center; font-weight: 700; }
+        #modalBody { font-size: 1.25rem; line-height: 1.65; color: #e2e8f0; }
+        
+        .highlight-box { 
+            background: rgba(255,255,255,0.03); padding: 22px; border-radius: 14px; margin: 20px 0; 
+            border-left: 5px solid; box-shadow: inset 5px 0 15px rgba(255,255,255,0.01);
+        }
+
+        .start-game-btn { 
+            background: linear-gradient(90deg, #00f2fe, #4facfe); color: #0d111a; border: none; padding: 18px 40px; 
+            font-size: 1.3rem; font-weight: bold; border-radius: 14px; cursor: pointer; margin-top: 25px; width: 100%; 
+            transition: all 0.3s; text-transform: uppercase; letter-spacing: 1.5px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        .start-game-btn:hover { transform: translateY(-4px); box-shadow: 0 12px 25px rgba(0, 242, 254, 0.4); opacity: 0.95; }
+        .start-game-btn:active { transform: translateY(-1px); }
+
+        /* ======================================================= */
+        /* HUD E CONTROLES DE GAMEPLAY                             */
+        /* ======================================================= */
+        .hud-container { display: flex; justify-content: space-between; width: 90%; max-width: 800px; margin-bottom: 25px; background: rgba(5, 8, 15, 0.6); backdrop-filter: blur(5px); padding: 12px 25px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08); z-index: 5; }
+        .lives { font-size: 1.5rem; letter-spacing: 6px; filter: drop-shadow(0 0 5px rgba(231, 76, 60, 0.5)); }
+        .timer-box { font-size: 1.1rem; font-weight: bold; color: #f1c40f; display: flex; align-items: center; gap: 12px;}
+        .timer-bar-bg { width: 160px; height: 10px; background: rgba(255,255,255,0.08); border-radius: 5px; overflow: hidden; border: 1px solid rgba(255,255,255,0.05); }
+        .timer-bar-fill { width: 100%; height: 100%; background: #2ecc71; transition: width 1s linear, background 0.3s; }
+        .shake { animation: shakeAnim 0.5s; }
+        @keyframes shakeAnim { 0% { transform: translateX(0); } 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-8px); } 100% { transform: translateX(0); } }
+
+        .game-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #07090e; z-index: 200; flex-direction: column; align-items: center; justify-content: flex-start; animation: fadeIn 0.3s; overflow-y: auto; padding: 35px 0; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .game-header { text-align: center; margin-bottom: 10px; z-index: 5; }
+        .game-header h2 { font-size: 2.2rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 15px; }
+        
+        .mission-box { padding: 18px 35px; font-size: 1.25rem; color: #00f2fe; text-align: center; margin-bottom: 25px; font-weight: bold; width: 90%; max-width: 700px; z-index: 5; }
+        .back-btn { margin-top: 25px; background: rgba(231, 76, 60, 0.1); border: 1px solid rgba(231, 76, 60, 0.4); color: #e74c3c; padding: 12px 28px; border-radius: 10px; cursor: pointer; font-weight: bold; transition: all 0.3s; z-index: 5; }
+        .back-btn:hover { background: #e74c3c; color: white; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(231, 76, 60, 0.3); }
+
+        /* FASE 1: MEIOSE */
+        .factory-container { display: flex; justify-content: space-around; align-items: center; width: 90%; max-width: 800px; margin-bottom: 30px; z-index: 5; }
+        .cell-factory { background: rgba(255,255,255,0.02); border: 2px dashed rgba(255,255,255,0.15); border-radius: 50%; width: 210px; height: 210px; display: flex; justify-content: center; align-items: center; position: relative; animation: pulseCell 4s infinite ease-in-out; backdrop-filter: blur(4px); }
+        @keyframes pulseCell { 0% { transform: scale(1); } 50% { transform: scale(1.04); border-color: rgba(79, 172, 254, 0.4); box-shadow: 0 0 20px rgba(0,242,254,0.05); } 100% { transform: scale(1); } }
+        .cell-label { position: absolute; top: -35px; font-weight: bold; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
+        .allele-btn { width: 58px; height: 58px; border-radius: 50%; border: none; font-size: 1.5rem; font-weight: bold; color: white; cursor: pointer; margin: 10px; transition: all 0.2s; box-shadow: 0 6px 15px rgba(0,0,0,0.3); }
+        .allele-btn:hover { transform: scale(1.18); filter: brightness(1.2); }
+        .allele-A { background: linear-gradient(135deg, #00b894, #00cec9); text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .allele-a { background: linear-gradient(135deg, #ff7675, #d63031); text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .allele-btn.selected { border: 3px solid #fff; transform: scale(1.1); box-shadow: 0 0 25px currentColor; }
+        .fecundation-zone { width: 125px; height: 125px; border-radius: 50%; background: rgba(255,255,255,0.04); border: 3px dashed #9b51e0; display: flex; justify-content: center; align-items: center; font-size: 2.2rem; font-weight: bold; color: #9b51e0; transition: all 0.4s ease; box-shadow: inset 0 0 15px rgba(155, 81, 224, 0.1); }
+        
+        /* FASE 2: FENÓTIPOS */
+        .decoder-panel { display: flex; gap: 30px; margin-bottom: 25px; width: 90%; max-width: 800px; justify-content: center; z-index: 5; }
+        .trait-column { padding: 25px; flex: 1; text-align: center; transition: transform 0.3s; border-top: 4px solid #9b51e0 !important; }
+        .trait-column h3 { margin-top: 0; font-size: 1.5rem; color: #9b51e0; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .genotype-options { display: flex; justify-content: center; gap: 12px; margin-top: 20px; }
+        .geno-btn { background: #151a30; border: 1px solid rgba(255,255,255,0.2); color: #a0aec0; padding: 12px 18px; font-size: 1.2rem; font-weight: bold; border-radius: 10px; cursor: pointer; transition: all 0.2s; }
+        .geno-btn:hover { background: #202746; color: #fff; border-color: #fff; transform: translateY(-2px); }
+        .geno-btn.active { background: #9b51e0; color: #fff; border-color: #fff; box-shadow: 0 0 20px rgba(155, 81, 224, 0.6); transform: scale(1.12); }
+        .hint-box { background: rgba(230, 126, 34, 0.06); border-left: 4px solid #e67e22; padding: 16px 25px; margin-bottom: 25px; width: 90%; max-width: 700px; text-align: left; font-size: 1.1rem; color: #f39c12; border-radius: 0 14px 14px 0; border: 1px solid rgba(230,126,34,0.1); border-left: 4px solid #e67e22; z-index: 5;}
+
+        /* FASE 3: PROBABILIDADE */
+        .percentage-panel { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; width: 90%; max-width: 650px; margin: 25px 0; z-index: 5; }
+        .percent-btn { background: #181d38; border: 1px solid rgba(255, 0, 127, 0.4); color: #ff007f; padding: 16px 28px; font-size: 1.5rem; font-weight: bold; border-radius: 14px; cursor: pointer; transition: all 0.3s; width: 130px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+        .percent-btn:hover { background: #ff007f; color: #fff; border-color: #fff; box-shadow: 0 8px 25px rgba(255, 0, 127, 0.5); transform: translateY(-4px) scale(1.08); }
+
+        /* FASE 4: QUIZ FINAL & QUADRO DE PUNNETT */
+        .quiz-container { display: flex; flex-direction: column; align-items: center; width: 90%; max-width: 800px; z-index: 5; }
+        .quiz-image { width: 100%; max-width: 440px; height: 210px; object-fit: cover; border-radius: 16px; border: 1px solid rgba(255,255,255,0.2); margin-bottom: 25px; box-shadow: 0 15px 30px rgba(0,0,0,0.5); }
+        
+        .punnett-diagram { 
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 280px; 
+            margin: 0 auto 25px auto; background: rgba(255,255,255,0.03); padding: 12px; border-radius: 16px; 
+            border: 2px solid #f1c40f; box-shadow: 0 10px 25px rgba(241, 196, 15, 0.15);
+        }
+        .punnett-cell { 
+            background: #15192e; display: flex; justify-content: center; align-items: center; height: 65px; 
+            font-weight: bold; font-size: 1.3rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); color: #fff;
+        }
+        .punnett-header-cell { background: rgba(241, 196, 15, 0.15); color: #f1c40f; font-size: 1.15rem; }
+
+        .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; }
+        .quiz-btn { 
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; 
+            padding: 18px 22px; font-size: 1.1rem; border-radius: 14px; cursor: pointer; transition: all 0.3s; text-align: left;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 12px;
+        }
+        .quiz-btn:hover { background: rgba(241, 196, 15, 0.12); border-color: #f1c40f; color: white; transform: translateY(-4px); box-shadow: 0 10px 25px rgba(241, 196, 15, 0.25); }
+
+        /* MODAL DE RELATÓRIO / FEEDBACK */
+        .report-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(7, 9, 14, 0.9); z-index: 300; justify-content: center; align-items: center; }
+        .report-content { width: 85%; max-width: 550px; padding: 35px; text-align: left; animation: modalSpawn 0.3s ease-out; border-top: 5px solid #2ecc71 !important; }
+        .theory-box { background: rgba(255,255,255,0.03); padding: 18px; border-radius: 12px; margin: 20px 0; font-size: 1rem; line-height: 1.5; border-left: 4px solid #00f2fe; }
+    </style>
+</head>
+<body>
+
+    <div class="glow-bg blob-1"></div>
+    <div class="glow-bg blob-2"></div>
+    <div class="glow-bg blob-3"></div>
+
+    <audio id="bgMusic" loop>
+        <source src="beat.mp3" type="audio/mpeg">
+    </audio>
+
+    <header>
+        <h1>Hereditariedade Humana</h1>
+        <p><i class="fas fa-flask"></i> Laboratório de Genética Aplicada</p>
+        <span class="sub">Projeto de Biologia - 9º Ano</span>
+        <div class="audio-controls">
+            <button class="audio-btn" onclick="toggleMusic()" id="btnMusic"><i class="fas fa-volume-up"></i> Som Desativado</button>
+        </div>
+    </header>
+
+    <div class="map-container">
+        <div class="map-path"></div>
+        <div class="phase-node p1" onclick="abrirFase(1)">1<div class="phase-label"><i class="fas fa-microscope"></i> Fase 1: Meiose</div></div>
+        <div class="phase-node p2" onclick="abrirFase(2)">2<div class="phase-label"><i class="fas fa-dna"></i> Fase 2: Fenótipos</div></div>
+        <div class="phase-node p3" onclick="abrirFase(3)">3<div class="phase-label"><i class="fas fa-calculator"></i> Fase 3: Probabilidade</div></div>
+        <div class="phase-node p4" onclick="abrirFase(4)">4<div class="phase-label"><i class="fas fa-trophy"></i> Fase 4: O Quiz Final</div></div>
+    </div>
+
+    <div id="faseModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="fecharModal()">&times;</span>
+            <div class="modal-header"><h2 id="modalTitle">Título</h2></div>
+            <div id="modalBody">Conteúdo Educativo Aqui</div>
+            <button class="start-game-btn" id="btnIniciarGame" onclick="iniciarMiniGame()">Entrar no Mini Game <i class="fas fa-gamepad"></i></button>
+        </div>
+    </div>
+
+    <div id="gameScreenFase1" class="game-screen">
+        <div class="hud-container" id="hudF1">
+            <div class="lives" id="vidasF1">❤️❤️❤️</div>
+            <div class="timer-box"><i class="fas fa-hourglass-half"></i> <div class="timer-bar-bg"><div class="timer-bar-fill" id="timerF1"></div></div></div>
+        </div>
+        
+        <div class="game-header">
+            <h2 style="color:#00f2fe;"><i class="fas fa-microscope"></i> Laboratório de Meiose</h2>
+        </div>
+        <div class="mission-box" id="missionTextF1">Carregando missão...</div>
+        
+        <div class="factory-container">
+            <div class="cell-factory">
+                <div class="cell-label" style="color: #3498db;"><i class="fas fa-mars"></i> Pai (Aa)</div>
+                <button class="allele-btn allele-A" id="pai-A" onclick="selectAllele('pai', 'A')">A</button>
+                <button class="allele-btn allele-a" id="pai-a" onclick="selectAllele('pai', 'a')">a</button>
+            </div>
+            <div class="fecundation-zone" id="zigoto">?</div>
+            <div class="cell-factory">
+                <div class="cell-label" style="color: #e74c3c;"><i class="fas fa-venus"></i> Mãe (Aa)</div>
+                <button class="allele-btn allele-A" id="mae-A" onclick="selectAllele('mae', 'A')">A</button>
+                <button class="allele-btn allele-a" id="mae-a" onclick="selectAllele('mae', 'a')">a</button>
+            </div>
+        </div>
+        
+        <button class="start-game-btn" style="max-width:260px; padding: 15px;" onclick="fecundar()">Fecundar Combinação! <i class="fas fa-bolt"></i></button>
+        <button class="back-btn" onclick="fecharGameScreen('gameScreenFase1')">Sair do Laboratório</button>
+    </div>
+
+    <div id="gameScreenFase2" class="game-screen">
+        <div class="hud-container" id="hudF2">
+            <div class="lives" id="vidasF2">❤️❤️❤️</div>
+            <div class="timer-box"><i class="fas fa-hourglass-half"></i> <div class="timer-bar-bg"><div class="timer-bar-fill" id="timerF2"></div></div></div>
+        </div>
+
+        <div class="game-header">
+            <h2 style="color:#9b51e0;"><i class="fas fa-dna"></i> Decifrador de Fenótipos</h2>
+        </div>
+        
+        <div class="mission-box" style="border-color:#9b51e0; color:#c59bf6; background: rgba(155,81,224,0.05);" id="missionTextF2">
+            Carregando laudo médico...
+        </div>
+        <div class="hint-box" id="hintTextF2">Carregando dica...</div>
+
+        <div class="decoder-panel">
+            <div class="trait-column">
+                <h3 id="t1-title">Traço 1</h3>
+                <p id="t1-desc" style="font-size:0.95rem; color:#a0aec0;"></p>
+                <div class="genotype-options" id="t1-buttons"></div>
+            </div>
+            <div class="trait-column">
+                <h3 id="t2-title">Traço 2</h3>
+                <p id="t2-desc" style="font-size:0.95rem; color:#a0aec0;"></p>
+                <div class="genotype-options" id="t2-buttons"></div>
+            </div>
+        </div>
+
+        <button class="start-game-btn" style="max-width:300px; padding: 15px; background: linear-gradient(90deg, #9b51e0, #ff007f);" onclick="analisarDNA()">Mapear Sequência DNA <i class="fas fa-search-dna"></i></button>
+        <button class="back-btn" onclick="fecharGameScreen('gameScreenFase2')">Sair do Jogo</button>
+    </div>
+
+    <div id="gameScreenFase3" class="game-screen">
+        <div class="hud-container" id="hudF3">
+            <div class="lives" id="vidasF3">❤️❤️❤️</div>
+            <div class="timer-box"><i class="fas fa-hourglass-half"></i> <div class="timer-bar-bg"><div class="timer-bar-fill" id="timerF3"></div></div></div>
+        </div>
+
+        <div class="game-header">
+            <h2 style="color:#ff007f;"><i class="fas fa-calculator"></i> Teste de Probabilidade</h2>
+        </div>
+        
+        <div class="mission-box" style="border-color:#ff007f; color:#ff66b2; background: rgba(255,0,127,0.05); font-size: 1.35rem; padding: 25px;" id="missionTextF3">
+            Carregando cálculo...
+        </div>
+
+        <div class="percentage-panel">
+            <button class="percent-btn" onclick="responderFase3('0%')">0%</button>
+            <button class="percent-btn" onclick="responderFase3('25%')">25%</button>
+            <button class="percent-btn" onclick="responderFase3('50%')">50%</button>
+            <button class="percent-btn" onclick="responderFase3('75%')">75%</button>
+            <button class="percent-btn" onclick="responderFase3('100%')">100%</button>
+        </div>
+
+        <button class="back-btn" onclick="fecharGameScreen('gameScreenFase3')">Sair do Jogo</button>
+    </div>
+
+    <div id="gameScreenFase4" class="game-screen">
+        <div class="hud-container" id="hudF4">
+            <div class="lives" id="vidasF4">❤️❤️❤️</div>
+            <div class="timer-box"><i class="fas fa-hourglass-half"></i> <div class="timer-bar-bg"><div class="timer-bar-fill" id="timerF4"></div></div></div>
+        </div>
+
+        <div class="game-header">
+            <h2 style="color:#f1c40f;"><i class="fas fa-trophy"></i> Grande Exame Final (Questão <span id="quizCounter">1</span>/5)</h2>
+        </div>
+        
+        <div class="mission-box" style="border-color:#f1c40f; color:#f5d76e; background: rgba(241,196,15,0.05);" id="missionTextF4">
+            Carregando enunciado...
+        </div>
+
+        <div class="quiz-container">
+            <div id="quizVisualContainer" style="width: 100%; display: flex; justify-content: center;">
+                <img id="quizImage" class="quiz-image" src="" alt="Quiz Media">
+            </div>
+            <div class="quiz-options" id="quizOptionsContainer"></div>
+        </div>
+
+        <button class="back-btn" onclick="fecharGameScreen('gameScreenFase4')">Sair do Exame</button>
+    </div>
+
+    <div id="reportModal" class="report-modal">
+        <div class="report-content" id="reportContentBox">
+            <h3 id="reportTitle">🔬 Relatório Técnico</h3>
+            <p id="reportSubtitle">Texto informativo</p>
+            <div class="theory-box" id="theoryText">Justificativa teórica</div>
+            <button class="start-game-btn" style="background: #2ecc71; color: #111; padding: 15px; margin-top: 10px;" id="btnContinuarModal" onclick="proximaMissao()">Avançar Prova <i class="fas fa-chevron-right"></i></button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // GERADOR DE PARTÍCULAS DO LABORATÓRIO (VFX)
+        // ==========================================
+        function initVfxParticles() {
+            const particleCount = 18;
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.style.position = 'fixed';
+                const size = Math.random() * 6 + 4;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                const colors = ['#00f2fe', '#9b51e0', '#ff007f', '#f1c40f'];
+                particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.borderRadius = '50%';
+                particle.style.top = '100%';
+                particle.style.left = `${Math.random() * 100}vw`;
+                particle.style.opacity = Math.random() * 0.3 + 0.1;
+                particle.style.pointerEvents = 'none';
+                particle.style.zIndex = '1';
+                particle.style.animation = `floatUp ${Math.random() * 12 + 10}s linear infinite`;
+                particle.style.animationDelay = `${Math.random() * 8}s`;
+                document.body.appendChild(particle);
+            }
+        }
+        window.addEventListener('DOMContentLoaded', initVfxParticles);
+
+        // ==========================================
+        // ÁUDIO E EFEITOS SINTÉTICOS (CORRIGIDO PARA NÃO TRAVAR O JOGO)
+        // ==========================================
+        let audioCtx = null;
+        
+        function initAudio() {
+            if (!audioCtx) {
+                try {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if(AudioContext) audioCtx = new AudioContext();
+                } catch(e) {
+                    console.warn("Áudio bloqueado ou não suportado. Jogo seguirá sem som.");
+                }
+            }
+        }
+
+        function playTone(freq, type, dur, vol=0.1) {
+            try {
+                initAudio();
+                if(!audioCtx) return; // Cancela silenciosamente se o áudio não funcionar
+                if(audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+                osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + dur);
+            } catch(e) {} // Evita que qualquer erro de áudio quebre os botões
+        }
+
+        function sfxClick() { playTone(600, 'sine', 0.1); }
+        function sfxError() { playTone(140, 'sawtooth', 0.3, 0.15); setTimeout(() => playTone(95, 'sawtooth', 0.3, 0.15), 120); }
+        function sfxSuccess() { playTone(460, 'sine', 0.08); setTimeout(() => playTone(580, 'sine', 0.08), 80); setTimeout(() => playTone(690, 'sine', 0.25), 160); }
+        function sfxGameOver() { playTone(280, 'square', 0.3); setTimeout(() => playTone(220, 'square', 0.3), 280); setTimeout(() => playTone(170, 'square', 0.6), 560); }
+        function sfxWinGame() { playTone(440, 'sine', 0.15); setTimeout(()=>playTone(554, 'sine', 0.15), 150); setTimeout(()=>playTone(659, 'sine', 0.15), 300); setTimeout(()=>playTone(880, 'sine', 0.5), 450); }
+
+        function toggleMusic() {
+            try {
+                const bgMusic = document.getElementById('bgMusic'); const btn = document.getElementById('btnMusic');
+                if(bgMusic.paused) { 
+                    bgMusic.play().catch(e=>console.log("Música barrada pelo navegador")); 
+                    btn.innerHTML = "<i class='fas fa-volume-up'></i> Trilha Ativa"; 
+                } else { 
+                    bgMusic.pause(); 
+                    btn.innerHTML = "<i class='fas fa-volume-mute'></i> Trilha Pausada"; 
+                }
+                sfxClick();
+            } catch(e) {}
+        }
+
+        // ==========================================
+        // CONFIGURAÇÕES DO JOGO
+        // ==========================================
+        let vidas = 3; let tempoTotal = 30; let tempoRestante = 30; let timerInterval = null; let faseAtual = 1;
+
+        const dadosFases = {
+            1: { 
+                titulo: "Fase 1: O Mecanismo da Meiose", cor: "#00f2fe", 
+                texto: `<p>A <strong>Meiose</strong> é uma divisão celular especializada para a fabricação de gametas haploides (espermatozoides e óvulos).</p>
+                        <div class="highlight-box" style="border-color: #00f2fe;">
+                            <p><strong>Segregação dos Fatores:</strong></p>
+                            <p>Os organismos diploides possuem dois alelos para cada gene (ex: <strong>Aa</strong>). Durante a anáfase da meiose, estes alelos se separam totalmente. Cada gameta recebe estritamente um alelo da dupla parental.</p>
+                        </div>
+                        <p style="color:#f1c40f; text-align: center; font-weight: bold;"><i class="fas fa-shield-heart"></i> Sobrevivência: Escolha as letras corretas de cada célula parental para gerar o cruzamento solicitado!</p>` 
+            },
+            2: { 
+                titulo: "Fase 2: Decodificação de Expressões", cor: "#9b51e0", 
+                texto: `<p>Dominar os conceitos de expressão gênica é vital para o diagnóstico científico:</p>
+                        <div class="highlight-box" style="border-color: #9b51e0;">
+                            <p><i class="fas fa-dna"></i> <strong>GENÓTIPO:</strong> Os alelos moleculares herdados (estruturas homozigotas AA/aa ou heterozigota Aa).</p>
+                            <p><i class="fas fa-eye"></i> <strong>FENÓTIPO:</strong> A visualização biológica ou anatômica real gerada (ex: possuir covinhas).</p>
+                            <p><strong>Ação da Dominância:</strong> O alelo dominante expressa sua proteína mesmo em dose simples (Aa).</p>
+                        </div>
+                        <p style="color:#f1c40f; text-align: center; font-weight: bold;"><i class="fas fa-user-md"></i> Missão Médica: Leia as dicas hereditárias dos parentes e defina o genótipo preciso do paciente.</p>` 
+            },
+            3: {
+                titulo: "Fase 3: Cálculos de Probabilidade", cor: "#ff007f",
+                texto: `<p>Mendel usou estatística pura para deduzir o comportamento de linhagens!</p>
+                        <div class="highlight-box" style="border-color: #ff007f;">
+                            <p><i class="fas fa-percentage"></i> <strong>Padrões Clássicos de Proporções:</strong></p>
+                            <ul>
+                                <li>Cruzamento Puro <strong>AA x aa</strong> gera 100% de descendência <strong>Aa</strong>.</li>
+                                <li>Cruzamento Heterozigoto <strong>Aa x Aa</strong> gera a clássica proporção de 25% homozigoto recessivo <strong>aa</strong>.</li>
+                            </ul>
+                        </div>
+                        <p style="color:#f1c40f; text-align: center; font-weight: bold;"><i class="fas fa-calculator"></i> Desafio Matemático: Calcule as combinações com agilidade mental antes que o tempo esgote.</p>`
+            },
+            4: {
+                titulo: "Fase 4: Exame Geral de Hereditariedade", cor: "#f1c40f",
+                texto: `<p>Seja bem-vindo ao teste supremo do projeto de Biologia!</p>
+                        <div class="highlight-box" style="border-color: #f1c40f;">
+                            <p><i class="fas fa-graduation-cap"></i> <strong>Banca de Avaliação:</strong></p>
+                            <p>Você enfrentará 5 questões complexas cobrindo alelos, mecanismos de segregação, leis de Mendel e diagramas avançados.</p>
+                            <p>As vidas perdidas não recarregam entre as questões. Administre seu tempo e foco!</p>
+                        </div>
+                        <p style="color:#f1c40f; text-align: center; font-weight: bold;"><i class="fas fa-trophy"></i> Vitória Completa: Gabarite o quiz para concluir com nota máxima!</p>`
+            }
+        };
+
+        function resetGamification() { vidas = 3; atualizarHUD(); }
+        function atualizarHUD() {
+            let coracoes = ""; for(let i=0; i<vidas; i++) coracoes += "❤️";
+            document.getElementById(`vidasF${faseAtual}`).innerText = coracoes || "💀";
+        }
+        function perderVida() {
+            vidas--; sfxError(); atualizarHUD();
+            const hud = document.getElementById(`hudF${faseAtual}`);
+            hud.classList.add('shake'); setTimeout(() => hud.classList.remove('shake'), 500);
+            if(vidas <= 0) { clearInterval(timerInterval); sfxGameOver(); mostrarGameOver(); }
+        }
+
+        function iniciarTimer() {
+            clearInterval(timerInterval); tempoRestante = tempoTotal;
+            const barra = document.getElementById(`timerF${faseAtual}`);
+            timerInterval = setInterval(() => {
+                tempoRestante--;
+                let porcentagem = (tempoRestante / tempoTotal) * 100;
+                barra.style.width = `${porcentagem}%`;
+                if(porcentagem > 50) barra.style.background = "#2ecc71";
+                else if(porcentagem > 20) barra.style.background = "#f1c40f";
+                else barra.style.background = "#e74c3c";
+                if(tempoRestante <= 0) { perderVida(); iniciarTimer(); } 
+            }, 1000);
+        }
+
+        function abrirFase(num) {
+            sfxClick(); faseAtual = num; const fase = dadosFases[num];
+            document.getElementById('faseModal').style.display = 'flex';
+            document.getElementById('modalTitle').innerHTML = `<i class="fas fa-folder-open"></i> ${fase.titulo}`; 
+            document.getElementById('modalTitle').style.color = fase.cor;
+            document.getElementById('modalBody').innerHTML = fase.texto;
+        }
+        
+        function fecharModal() { sfxClick(); document.getElementById('faseModal').style.display = 'none'; }
+        
+        function iniciarMiniGame() { 
+            fecharModal(); resetGamification();
+            if(faseAtual === 1) { document.getElementById('gameScreenFase1').style.display = 'flex'; gerarMissaoFase1(); } 
+            else if(faseAtual === 2) { document.getElementById('gameScreenFase2').style.display = 'flex'; gerarMissaoFase2(); }
+            else if(faseAtual === 3) { document.getElementById('gameScreenFase3').style.display = 'flex'; gerarMissaoFase3(); }
+            else if(faseAtual === 4) { document.getElementById('gameScreenFase4').style.display = 'flex'; indiceQuiz = 0; gerarMissaoFase4(); }
+        }
+        
+        function fecharGameScreen(id) { sfxClick(); clearInterval(timerInterval); document.getElementById(id).style.display = 'none'; }
+
+        // ==========================================
+        // LÓGICA FASE 1
+        // ==========================================
+        let selecaoPai = null; let selecaoMae = null; let missaoF1 = "";
+        function gerarMissaoFase1() {
+            iniciarTimer();
+            const missoes = ["gerar um filho Homozigoto Recessivo (aa)", "gerar um filho Homozigoto Dominante (AA)", "gerar um filho Heterozigoto (Aa)"];
+            missaoF1 = missoes[Math.floor(Math.random() * missoes.length)];
+            document.getElementById('missionTextF1').innerHTML = `<i class="fas fa-bullseye"></i> Alvo Celular: ${missaoF1}`;
+            selecaoPai = null; selecaoMae = null;
+            document.querySelectorAll('.allele-btn').forEach(btn => btn.classList.remove('selected'));
+            document.getElementById('zigoto').innerText = "?";
+        }
+        function selectAllele(genitor, letra) {
+            sfxClick();
+            if(genitor === 'pai') { selecaoPai = letra; document.getElementById('pai-A').classList.remove('selected'); document.getElementById('pai-a').classList.remove('selected'); document.getElementById(`pai-${letra}`).classList.add('selected'); } 
+            else { selecaoMae = letra; document.getElementById('mae-A').classList.remove('selected'); document.getElementById('mae-a').classList.remove('selected'); document.getElementById(`mae-${letra}`).classList.add('selected'); }
+        }
+        function fecundar() {
+            if(!selecaoPai || !selecaoMae) { sfxError(); return; }
+            let res = selecaoPai + selecaoMae; if(res === "aA") res = "Aa";
+            document.getElementById('zigoto').innerText = res;
+            if(missaoF1.includes(`(${res})`)) { clearInterval(timerInterval); sfxSuccess(); setTimeout(() => mostrarPopUp("Fase 1", res), 500); } 
+            else { perderVida(); }
+        }
+
+        // ==========================================
+        // LÓGICA FASE 2
+        // ==========================================
+        const bancoDeMissoes2 = [
+            { paciente: "Pedro", laudo: "Apresenta <strong style='color:#fff;'>Bico de Viúva na linha capilar</strong> e <strong style='color:#fff;'>ausência completa de sardas</strong>.", dica: "Seu pai possuía linha capilar perfeitamente reta (homozigoto recessivo).", t1: { titulo: "<i class='fas fa-user-tag'></i> Bico Capilar", desc: "Com bico (V_) | Sem bico (vv)", alelos: ["VV", "Vv", "vv"], resp: "Vv" }, t2: { titulo: "<i class='fas fa-smile'></i> Sardas Cutâneas", desc: "Com sardas (S_) | Sem sardas (ss)", alelos: ["SS", "Ss", "ss"], resp: "ss" }, explicacao: "Como seu pai era reto (vv), Pedro obrigatoriamente herdou um alelo recessivo 'v'. Exibindo a característica dominante do bico, seu genótipo é heterozigoto (Vv). A ausência de sardas é recessiva, logo é (ss)." },
+            { paciente: "Mariana", laudo: "Exibe <strong style='color:#fff;'>covinhas faciais ativas</strong> e o <strong style='color:#fff;'>polegar distal curvado</strong>.", dica: "Sua mãe biológica não possuía covinhas faciais (expressão recessiva).", t1: { titulo: "<i class='fas fa-smile-beam'></i> Covinhas", desc: "Possui (C_) | Ausente (cc)", alelos: ["CC", "Cc", "cc"], resp: "Cc" }, t2: { titulo: "<i class='fas fa-thumbs-up'></i> Polegar", desc: "Reto (P_) | Curvado (pp)", alelos: ["PP", "Pp", "pp"], resp: "pp" }, explicacao: "O polegar curvado é determinado por homozigose recessiva (pp). Sua mãe não tinha covinhas (cc), transmitindo necessariamente o alelo 'c'. Manifestando covinhas, Mariana é classificada como Heterozigota (Cc)." }
+        ];
+        let missaoAtualF2 = null; let selecaoT1 = null; let selecaoT2 = null;
+        function gerarMissaoFase2() {
+            iniciarTimer(); missaoAtualF2 = bancoDeMissoes2[Math.floor(Math.random() * bancoDeMissoes2.length)];
+            document.getElementById('missionTextF2').innerHTML = `<i class="fas fa-clipboard-check"></i> <strong>Prontuário de ${missaoAtualF2.paciente}:</strong> ${missaoAtualF2.laudo}`;
+            document.getElementById('hintTextF2').innerHTML = `<i class="fas fa-key"></i> <strong>Histórico Molecular:</strong> ${missaoAtualF2.dica}`;
+            document.getElementById('t1-title').innerHTML = missaoAtualF2.t1.titulo; document.getElementById('t1-desc').innerHTML = missaoAtualF2.t1.desc;
+            document.getElementById('t1-buttons').innerHTML = missaoAtualF2.t1.alelos.map(al => `<button class="geno-btn t1-btn" onclick="selectGenotype('t1', '${al}', this)">${al}</button>`).join('');
+            document.getElementById('t2-title').innerHTML = missaoAtualF2.t2.titulo; document.getElementById('t2-desc').innerHTML = missaoAtualF2.t2.desc;
+            document.getElementById('t2-buttons').innerHTML = missaoAtualF2.t2.alelos.map(al => `<button class="geno-btn t2-btn" onclick="selectGenotype('t2', '${al}', this)">${al}</button>`).join('');
+            selecaoT1 = null; selecaoT2 = null;
+        }
+        function selectGenotype(trait, value, btnElement) { sfxClick(); document.querySelectorAll(`.${trait}-btn`).forEach(btn => btn.classList.remove('active')); btnElement.classList.add('active'); if(trait === 't1') selecaoT1 = value; else selecaoT2 = value; }
+        function analisarDNA() {
+            if(!selecaoT1 || !selecaoT2) { sfxError(); return; }
+            if(selecaoT1 === missaoAtualF2.t1.resp && selecaoT2 === missaoAtualF2.t2.resp) { clearInterval(timerInterval); sfxSuccess(); mostrarPopUp("Fase 2", missaoAtualF2.explicacao); } 
+            else { perderVida(); }
+        }
+
+        // ==========================================
+        // LÓGICA FASE 3
+        // ==========================================
+        const bancoDeMissoes3 = [
+            { pergunta: "Um pai homozigoto recessivo (<strong>aa</strong>) cruza com uma mãe homozigota recessiva (<strong>aa</strong>). Qual a probabilidade exata do descendente direto manifestar o genótipo <strong>aa</strong>?", resp: "100%", exp: "Sem a presença de nenhum alelo dominante na linhagem dos pais, 100% dos gametas gerados serão 'a', resultando apenas em filhos 'aa'." },
+            { pergunta: "Considere um casal heterozigoto para uma característica (<strong>Aa</strong> x <strong>Aa</strong>). Qual é a chance percentual de gerarem um indivíduo homozigoto recessivo (<strong>aa</strong>)?", resp: "25%", exp: "A segregação dos alelos gera a proporção clássica mendeliana de 1:2:1, ou seja: 25% AA, 50% Aa e exatamente 25% aa." },
+            { pergunta: "Um pai homozigoto dominante (<strong>AA</strong>) cruza com uma mãe homozigota recessiva (<strong>aa</strong>). Qual a chance de nascer uma criança com fenótipo recessivo?", resp: "0%", exp: "O pai obrigatoriamente transmitirá o alelo dominante 'A' para todos os descendentes, inibindo completamente a manifestação do fenótipo recessivo." },
+            { pergunta: "Uma mulher heterozigota (<strong>Aa</strong>) possui união genética com um homem homozigoto recessivo (<strong>aa</strong>). Qual a probabilidade de gerarem um descendente <strong>aa</strong>?", resp: "50%", exp: "O pai envia apenas alelos 'a'. Como a mãe possui cruzamento híbrido, há 50% de chance de enviar 'A' e 50% de chance de enviar 'a'." }
+        ];
+        let missaoAtualF3 = null;
+        function gerarMissaoFase3() { iniciarTimer(); missaoAtualF3 = bancoDeMissoes3[Math.floor(Math.random() * bancoDeMissoes3.length)]; document.getElementById('missionTextF3').innerHTML = `<i class="fas fa-percentage"></i> ${missaoAtualF3.pergunta}`; }
+        function responderFase3(resp) {
+            if(resp === missaoAtualF3.resp) { clearInterval(timerInterval); sfxSuccess(); mostrarPopUp("Fase 3", missaoAtualF3.exp); } 
+            else { perderVida(); }
+        }
+
+        // ==========================================
+        // LÓGICA FASE 4 - QUIZ COM QUADRO DE PUNNETT
+        // ==========================================
+        const bancoQuiz = [
+            {
+                pergunta: "Qual o papel fundamental dos gametas no processo de hereditariedade?",
+                img: "https://images.unsplash.com/photo-1530026405186-ed1f139313f8?auto=format&fit=crop&w=800&q=80",
+                showPunnett: false,
+                opcoes: ["Eles promovem a regeneração de tecidos corporais lesados.", "Eles carregam metade do material genético de cada progenitor para a fecundação.", "Eles controlam os hábitos e preferências metabólicas diretas.", "São células estruturais desprovidas de carga cromossômica."],
+                correta: 1, exp: "Os gametas são células haploides (n), geradas via meiose, contendo metade dos cromossomos da espécie para restaurar a diploidia (2n) no zigoto."
+            },
+            {
+                pergunta: "No modelo clássico de dominância completa, qual o comportamento fenotípico observado em um indivíduo heterozigoto (Aa)?",
+                img: "https://images.unsplash.com/photo-1633167606207-d840b5070fc2?auto=format&fit=crop&w=800&q=80",
+                showPunnett: false,
+                opcoes: ["A característica determinada pelo alelo recessivo é expressa.", "O alelo dominante mascara a atividade e a expressão do alelo recessivo.", "Os dois alelos realizam codominância, fundindo-se em um traço inédito.", "O código genético entra em colapso, resultando em apoptose celular."],
+                correta: 1, exp: "Na dominância completa, uma única dose do alelo dominante (A) produz proteína suficiente para determinar o fenótipo, encobrindo o recessivo."
+            },
+            {
+                pergunta: "Em um cruzamento entre dois organismos heterozigotos (Aa x Aa), qual a probabilidade de surgir um homozigoto recessivo (aa)?",
+                img: "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=800&q=80",
+                showPunnett: false,
+                opcoes: ["0% de chance.", "25% de chance.", "50% de chance.", "100% de certeza."],
+                correta: 1, exp: "O cruzamento resulta em 1/4 AA, 2/4 Aa e 1/4 aa. Portanto, a chance de homozigose recessiva é de 25%."
+            },
+            {
+                pergunta: "Analise o diagrama ao lado. Para qual finalidade metodológica utilizamos o Quadro de Punnett na biologia?",
+                img: "",
+                showPunnett: true,
+                opcoes: ["Calcular a taxa exata de crescimento em centímetros dos filhos.", "Mapear o tipo sanguíneo sem necessidade de reativos químicos.", "Prever matematicamente as combinações genéticas possíveis e suas chances.", "Contar o número exato de cromossomos presentes no núcleo celular."],
+                correta: 2, exp: "Criado por Reginald Punnett, o quadro é uma tabela de dupla entrada usada para determinar a frequência esperada de genótipos em cruzamentos."
+            },
+            {
+                pergunta: "Se realizarmos o cruzamento de um organismo parental Dominante Puro (AA) com um Recessivo Puro (aa), como será a primeira geração de filhos?",
+                img: "https://images.unsplash.com/photo-1576086213369-97a306d36557?auto=format&fit=crop&w=800&q=80",
+                showPunnett: false,
+                opcoes: ["100% dos descendentes serão Heterozigotos (Aa).", "Ocorre divisão exata de 50% AA e 50% aa.", "Todos manifestam a carga física idêntica à mãe (aa).", "A ausência de compatibilidade impede o desenvolvimento embrionário."],
+                correta: 0, exp: "Como um progenitor apenas fornece gametas 'A' e o outro apenas fornece 'a', todos os indivíduos da geração F1 serão híbridos Aa."
+            }
+        ];
+        let indiceQuiz = 0;
+
+        function gerarMissaoFase4() {
+            iniciarTimer();
+            document.getElementById('quizCounter').innerText = (indiceQuiz + 1);
+            const q = bancoQuiz[indiceQuiz];
+            document.getElementById('missionTextF4').innerHTML = `<i class="fas fa-question-circle"></i> ${q.pergunta}`;
+            
+            const visualContainer = document.getElementById('quizVisualContainer');
+            visualContainer.innerHTML = ''; 
+            
+            if (q.showPunnett) {
+                const punnettHtml = `
+                    <div class="punnett-diagram">
+                        <div class="punnett-cell punnett-header-cell"><i class="fas fa-times"></i></div>
+                        <div class="punnett-cell punnett-header-cell">A</div>
+                        <div class="punnett-cell punnett-header-cell">a</div>
+                        <div class="punnett-cell punnett-header-cell">A</div>
+                        <div class="punnett-cell">AA</div>
+                        <div class="punnett-cell">Aa</div>
+                        <div class="punnett-cell punnett-header-cell">a</div>
+                        <div class="punnett-cell">Aa</div>
+                        <div class="punnett-cell" style="color:#ff007f;">aa</div>
+                    </div>`;
+                visualContainer.innerHTML = punnettHtml;
+            } else {
+                const imgEl = document.createElement('img');
+                imgEl.className = 'quiz-image';
+                imgEl.src = q.img;
+                visualContainer.appendChild(imgEl);
+            }
+            
+            const optionsContainer = document.getElementById('quizOptionsContainer');
+            optionsContainer.innerHTML = '';
+            
+            q.opcoes.forEach((opcao, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'quiz-btn';
+                const prefixos = ['A) ', 'B) ', 'C) ', 'D) '];
+                btn.innerText = prefixos[index] + opcao;
+                btn.onclick = () => responderF4(index);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function responderF4(indiceEscolhido) {
+            const q = bancoQuiz[indiceQuiz];
+            if(indiceEscolhido === q.correta) {
+                clearInterval(timerInterval); sfxSuccess(); mostrarPopUp("Fase 4", q.exp);
+            } else {
+                perderVida();
+            }
+        }
+
+        // ==========================================
+        // SISTEMA DE POP-UPS E CONCLUSÃO DO JOGO
+        // ==========================================
+        function mostrarPopUp(origem, dado) {
+            document.getElementById('reportModal').style.display = 'flex';
+            document.getElementById('reportContentBox').style.borderColor = "#2ecc71";
+            document.getElementById('btnContinuarModal').innerHTML = "Avançar Próxima Etapa <i class='fas fa-arrow-right'></i>";
+            document.getElementById('btnContinuarModal').onclick = proximaMissao;
+            
+            if(origem === "Fase 1") {
+                document.getElementById('reportTitle').innerHTML = "<i class='fas fa-check-circle' style='color:#2ecc71;'></i> Sucesso na Fecundação"; document.getElementById('reportTitle').style.color = "#00f2fe"; 
+                document.getElementById('reportSubtitle').innerHTML = `Combinação de gametas gerou o zigoto estável: <strong>${dado}</strong>`;
+                document.getElementById('theoryText').innerHTML = `O processo simulou perfeitamente o princípio mendeliano da segregação independente na meiose funcional.`;
+            } else if(origem === "Fase 2") {
+                document.getElementById('reportTitle').innerHTML = "<i class='fas fa-microchip' style='color:#2ecc71;'></i> DNA Sequenciado"; document.getElementById('reportTitle').style.color = "#9b51e0"; 
+                document.getElementById('reportSubtitle').innerHTML = `O mapeamento de alelos foi validado pelo sistema.`;
+                document.getElementById('theoryText').innerHTML = dado;
+            } else if(origem === "Fase 3") {
+                document.getElementById('reportTitle').innerHTML = "<i class='fas fa-chart-bar' style='color:#2ecc71;'></i> Análise Estatística Correta"; document.getElementById('reportTitle').style.color = "#ff007f"; 
+                document.getElementById('reportSubtitle').innerHTML = `As taxas de probabilidade populacional batem com o modelo.`;
+                document.getElementById('theoryText').innerHTML = dado;
+            } else if(origem === "Fase 4") {
+                document.getElementById('reportTitle').innerHTML = "<i class='fas fa-graduation-cap' style='color:#2ecc71;'></i> Questão Respondida!"; document.getElementById('reportTitle').style.color = "#f1c40f"; 
+                document.getElementById('reportSubtitle').innerHTML = `Você pontuou no exame.`;
+                document.getElementById('theoryText').innerHTML = dado;
+            }
+        }
+
+        function mostrarGameOver() {
+            document.getElementById('reportModal').style.display = 'flex';
+            document.getElementById('reportContentBox').style.borderColor = "#e74c3c";
+            document.getElementById('reportTitle').innerHTML = "<i class='fas fa-skull-crossbones'></i> DIAGNÓSTICO RETIDO"; document.getElementById('reportTitle').style.color = "#e74c3c";
+            document.getElementById('reportSubtitle').innerHTML = `O tempo limite se esgotou ou os parâmetros vitais de vidas zeraram.`;
+            document.getElementById('theoryText').innerHTML = "O terminal de pesquisas moleculares foi bloqueado temporariamente. Revise os fundamentos e retorne ao teste.";
+            document.getElementById('btnContinuarModal').innerHTML = "Reiniciar do Mapa <i class='fas fa-undo'></i>";
+            document.getElementById('btnContinuarModal').onclick = () => { document.getElementById('reportModal').style.display = 'none'; fecharGameScreen(`gameScreenFase${faseAtual}`); };
+        }
+
+        function mostrarVitoriaFinal() {
+            sfxWinGame();
+            document.getElementById('reportModal').style.display = 'flex';
+            document.getElementById('reportContentBox').style.borderColor = "#f1c40f";
+            document.getElementById('reportTitle').innerHTML = "<i class='fas fa-crown'></i> PROJETO CONCLUÍDO!"; document.getElementById('reportTitle').style.color = "#f1c40f";
+            document.getElementById('reportSubtitle').innerHTML = `Certificação de Proficiência em Genética Homologada!`;
+            document.getElementById('theoryText').innerHTML = "Parabéns! Você demonstrou domínio total sobre os processos da meiose gamética, mapeamento fenotípico e as leis de Mendel aplicadas à probabilidade. Excelente trabalho!";
+            document.getElementById('btnContinuarModal').innerHTML = "Finalizar e Voltar <i class='fas fa-door-open'></i>";
+            document.getElementById('btnContinuarModal').onclick = () => { document.getElementById('reportModal').style.display = 'none'; fecharGameScreen('gameScreenFase4'); };
+        }
+
+        function proximaMissao() {
+            sfxClick(); document.getElementById('reportModal').style.display = 'none';
+            if(faseAtual === 1) gerarMissaoFase1(); 
+            if(faseAtual === 2) gerarMissaoFase2();
+            if(faseAtual === 3) gerarMissaoFase3();
+            if(faseAtual === 4) {
+                indiceQuiz++;
+                if(indiceQuiz >= bancoQuiz.length) { mostrarVitoriaFinal(); } 
+                else { gerarMissaoFase4(); }
+            }
+        }
+    </script>
+</body>
+</html> <!-- ... [O restante do código CSS e HTML permanece o mesmo] ... -->
+
+    <script>
+ function proximaMissao() {
+    sfxClick(); 
+    document.getElementById('reportModal').style.display = 'none'; // Fecha o feedback
+    
+    if (faseAtual < 4) {
+        // 1. Fecha a interface do jogo que você acabou de completar
+        fecharGameScreen(`gameScreenFase${faseAtual}`);
+        
+        // 2. Incrementa o número da fase
+        faseAtual++;
+        
+        // 3. Abre o modal de explicação da próxima fase (O JOGO NÃO COMEÇA SOZINHO)
+        // O usuário precisará ler e clicar no botão "Entrar no Mini Game" dentro do modal.
+        abrirFase(faseAtual); 
+        
+    } else {
+        // Lógica do Quiz Final (Fase 4)
+        indiceQuiz++;
+        if (indiceQuiz >= bancoQuiz.length) {
+            mostrarVitoriaFinal();
+        } else {
+            gerarMissaoFase4();
+        }
+    }
+}
+        function mostrarVitoriaFinal() {
+            sfxWinGame();
+            document.getElementById('reportModal').style.display = 'flex';
+            document.getElementById('reportContentBox').style.borderColor = "#f1c40f";
+            document.getElementById('reportTitle').innerHTML = "<i class='fas fa-crown'></i> PROJETO CONCLUÍDO!";
+            document.getElementById('reportTitle').style.color = "#f1c40f";
+            
+            // Créditos Finais
+            document.getElementById('reportSubtitle').innerHTML = `Certificação de Proficiência em Genética Homologada!`;
+            document.getElementById('theoryText').innerHTML = `
+                <div style="text-align: center;">
+                    <p><strong>Produzido por:</strong> Pedro Capistrano</p>
+                    <p><strong>Integrantes do grupo:</strong><br>
+                    Pedro Capistrano, Davi Sete, Samuel Machado, Enzo Volcato</p>
+                    <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.2); margin: 15px 0;">
+                    <p>Excelente trabalho em equipe!</p>
+                </div>`;
+                
+            document.getElementById('btnContinuarModal').innerHTML = "Encerrar Sessão <i class='fas fa-door-open'></i>";
+            document.getElementById('btnContinuarModal').onclick = () => { 
+                document.getElementById('reportModal').style.display = 'none'; 
+                fecharGameScreen('gameScreenFase4'); 
+            };
+        }
+
+        // ... [Manter o restante das funções: gerarMissaoFase1, 2, 3 e 4, etc.] ...
+    </script>
